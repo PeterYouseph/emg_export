@@ -1,0 +1,8 @@
+services:
+  emg-agent-gateway:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./workspace:/app/workspace
+    restart: unless-stopped
