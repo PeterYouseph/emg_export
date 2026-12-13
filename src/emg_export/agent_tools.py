@@ -79,8 +79,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "file_path": {"type": "string", "description": "Source .edf file path."},
-                "output_path": {"type": "string", "description": "Optional output .csv or .xlsx path."},
-                "output_format": {"type": "string", "enum": ["csv", "xlsx"], "default": "csv"},
+                "output_path": {"type": "string", "description": "Optional output .csv, .xlsx, or .parquet path."},
+                "output_format": {"type": "string", "enum": ["csv", "xlsx", "parquet"], "default": "csv"},
                 "channels": {
                     "type": "array",
                     "items": {"type": "string"},
@@ -106,11 +106,16 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "properties": {
                 "input_dir": {"type": "string", "description": "Directory containing .edf files."},
                 "output_dir": {"type": "string", "description": "Optional destination directory."},
-                "output_format": {"type": "string", "enum": ["csv", "xlsx"], "default": "csv"},
+                "output_format": {"type": "string", "enum": ["csv", "xlsx", "parquet"], "default": "csv"},
                 "remove_dc": {"type": "boolean", "default": False},
                 "bandpass": {"type": "boolean", "default": False},
                 "notch_hz": {"type": "number"},
                 "block_on_fail": {"type": "boolean", "default": True},
+                "max_workers": {
+                    "type": "integer",
+                    "default": 1,
+                    "description": "Number of parallel worker processes for multi-file cohorts.",
+                },
             },
             "required": ["input_dir"],
         },
@@ -232,6 +237,7 @@ class AgentToolkit:
                 bandpass=bool(args.get("bandpass", False)),
                 notch_hz=args.get("notch_hz"),
                 block_on_fail=bool(args.get("block_on_fail", True)),
+                max_workers=int(args.get("max_workers", 1)),
             )
 
         if tool_name == "generate_sample_edf":
