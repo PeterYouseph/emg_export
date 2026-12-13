@@ -7,7 +7,7 @@
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-An **agent-ready biomedical signal processing toolkit** for inspecting, verifying, preprocessing, segmenting, and exporting **surface EMG (`.edf` — European Data Format)** recordings to **`.csv`** and **`.xlsx`**.
+An **agent-ready biomedical signal processing toolkit** for inspecting, verifying, preprocessing, segmenting, and exporting **surface EMG (`.edf` — European Data Format)** recordings to **`.csv`**, **`.xlsx`**, and **`.parquet`**.
 
 Built for **AI Agents and Biomedical Research Pipelines** via three native interfaces:
 1. **Model Context Protocol (MCP) Server** (`emg-export-mcp`) — plug directly into Claude Desktop, Cursor, Antigravity, VS Code Copilot, or LangGraph.
@@ -58,8 +58,8 @@ Before exporting any `.edf` recording into an ML/research dataset, `emg_export` 
 | `inspect_edf` | Parse EDF header metadata, duration, channels, sampling rates, and amplitude limits |
 | `verify_emg_quality` | Run full signal QC diagnostics (`PASS`/`WARN`/`FAIL`) and DSP recommendations |
 | `detect_muscle_activations` | Segment EMG contraction bursts (onset/offset timestamps, duration, peak RMS) |
-| `export_edf` | Export `.edf` → `.csv`/`.xlsx` with optional DSP (`remove_dc`, `bandpass`, `notch_hz`) and QC gate |
-| `batch_verify_and_export` | Audit & export a directory of `.edf` files, safely blocking corrupt recordings |
+| `export_edf` | Export `.edf` → `.csv`/`.xlsx`/`.parquet` with optional DSP (`remove_dc`, `bandpass`, `notch_hz`) and QC gate |
+| `batch_verify_and_export` | Audit & export a directory of `.edf` files (with optional multi-core `max_workers`), safely blocking corrupt recordings |
 | `generate_sample_edf` | Generate synthetic 2-channel EMG `.edf` files (clean or with injected artifacts) for testing |
 
 ### Connect via MCP (Claude Desktop / Cursor / Antigravity / VS Code)
@@ -131,6 +131,14 @@ python main.py
 ruff check src tests main.py
 pytest
 ```
+
+---
+
+## Scalability & Production Hygiene
+
+- **Non-Blocking Event Loop & Bounded Uploads (`src/emg_export/api.py`):** Direct EDF upload endpoints stream requests in 1 MB chunks, reject oversized payloads with `413 Payload Too Large` (`EMG_MAX_UPLOAD_BYTES`, default 25 MB), and offload CPU-bound EDF parsing and SciPy DSP filtering via `asyncio.to_thread`.
+- **Multi-Core Cohort Batching (`src/emg_export/exporter.py`):** `batch_export_directory(..., max_workers=N)` parallelizes EDF quality verification, DSP preprocessing, and export across CPU cores using a `spawn`-safe `ProcessPoolExecutor` while preserving deterministic output ordering.
+- **Columnar Parquet Export:** Supports Zstd-compressed `.parquet` exports (`--format parquet` / `output_format="parquet"`) alongside CSV and Excel for fast, typed ML ingestion of high-frequency EMG recordings.
 
 ---
 
