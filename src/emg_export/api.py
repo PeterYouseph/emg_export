@@ -12,6 +12,7 @@ from emg_export import __version__
 from emg_export.agent_tools import AgentToolkit, get_mcp_tool_schemas, get_openai_tool_schemas
 from emg_export.edf_io import read_edf_bytes
 from emg_export.signal_qc import detect_muscle_activations, verify_recording_quality
+from emg_export.telemetry import telemetry
 
 
 class ToolCallRequest(BaseModel):
@@ -50,6 +51,11 @@ def create_app(workspace_root: str | Path | None = None) -> FastAPI:
             "workspace_root": str(root),
             "tools_available": len(get_mcp_tool_schemas()),
         }
+
+    @app.get("/v1/telemetry/summary", tags=["Observability"])
+    def telemetry_summary() -> dict[str, Any]:
+        """Return OpenTelemetry-compatible tool-call counts, QC verdict counts, and latency metrics."""
+        return telemetry.summary()
 
     @app.get("/v1/tools", tags=["Agent Integration"])
     def list_agent_tools() -> dict[str, Any]:
@@ -100,7 +106,9 @@ def create_app(workspace_root: str | Path | None = None) -> FastAPI:
             return {
                 "filename": file.filename,
                 "header": rec.header_summary(),
-                "quality_report": verify_recording_quality(rec, powerline_hz=powerline_hz).to_dict(),
+                "quality_report": verify_recording_quality(
+                    rec, powerline_hz=powerline_hz
+                ).to_dict(),
             }
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

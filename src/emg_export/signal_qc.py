@@ -9,6 +9,7 @@ import numpy as np
 from scipy.signal import butter, filtfilt, iirnotch
 
 from emg_export.edf_io import ChannelInfo, EDFRecording
+from emg_export.telemetry import telemetry
 
 
 @dataclass
@@ -145,12 +146,16 @@ def verify_channel_quality(
 
     if flatline_pct >= 50.0 or rms_uv < 0.5:
         status = "FAIL"
-        issues.append(f"Flatline / disconnected electrode detected ({flatline_pct}% flat windows, RMS={rms_uv:.2f} uV).")
+        issues.append(
+            f"Flatline / disconnected electrode detected ({flatline_pct}% flat windows, RMS={rms_uv:.2f} uV)."
+        )
         actions.append("Verify electrode placement, gel conductivity, and lead connection.")
 
     if clipping_pct >= 5.0:
         status = "FAIL"
-        issues.append(f"Severe ADC saturation/clipping ({clipping_pct}% of samples at physical limits).")
+        issues.append(
+            f"Severe ADC saturation/clipping ({clipping_pct}% of samples at physical limits)."
+        )
         actions.append("Lower amplifier gain and re-record; clipped peaks cannot be recovered.")
     elif clipping_pct >= 1.0:
         if status == "PASS":
@@ -161,7 +166,9 @@ def verify_channel_quality(
     if powerline_pct >= 25.0:
         if status == "PASS":
             status = "WARN"
-        issues.append(f"Strong {powerline_hz:.0f} Hz powerline interference ({powerline_pct}% of band power).")
+        issues.append(
+            f"Strong {powerline_hz:.0f} Hz powerline interference ({powerline_pct}% of band power)."
+        )
         actions.append(f"Apply {powerline_hz:.0f} Hz notch filter before export.")
 
     if abs(dc_offset) > max(50.0, 1.5 * max(rms_uv, 1.0)):
@@ -188,47 +195,52 @@ def verify_channel_quality(
     )
 
 
-def verify_recording_quality(
-    recording: EDFRecording, powerline_hz: float = 60.0
-) -> QualityReport:
+def verify_recording_quality(recording: EDFRecording, powerline_hz: float = 60.0) -> QualityReport:
     """Verify all channels in an `EDFRecording` and recommend DSP remediation."""
-    reports = [
-        verify_channel_quality(recording.signals[ch.label], ch, powerline_hz=powerline_hz)
-        for ch in recording.channels
-    ]
+    with telemetry.span(
+        "emg.qc.verify_recording",
+        {"emg.channels": len(recording.channels), "emg.powerline_hz": powerline_hz},
+    ) as span_attrs:
+        reports = [
+            verify_channel_quality(recording.signals[ch.label], ch, powerline_hz=powerline_hz)
+            for ch in recording.channels
+        ]
 
-    statuses = {r.status for r in reports}
-    if "FAIL" in statuses:
-        overall: Literal["PASS", "WARN", "FAIL"] = "FAIL"
-    elif "WARN" in statuses:
-        overall = "WARN"
-    else:
-        overall = "PASS"
+        statuses = {r.status for r in reports}
+        if "FAIL" in statuses:
+            overall: Literal["PASS", "WARN", "FAIL"] = "FAIL"
+        elif "WARN" in statuses:
+            overall = "WARN"
+        else:
+            overall = "PASS"
 
-    needs_dc = any("DC baseline offset" in issue for r in reports for issue in r.issues)
-    needs_notch = any("powerline interference" in issue for r in reports for issue in r.issues)
+        span_attrs["emg.qc.status"] = overall
+        needs_dc = any("DC baseline offset" in issue for r in reports for issue in r.issues)
+        needs_notch = any("powerline interference" in issue for r in reports for issue in r.issues)
 
-    failed_ch = [r.channel for r in reports if r.status == "FAIL"]
-    warn_ch = [r.channel for r in reports if r.status == "WARN"]
-    if overall == "PASS":
-        summary = f"All {len(reports)} channels passed EMG signal quality verification."
-    elif overall == "WARN":
-        summary = f"Warnings on channel(s) {', '.join(warn_ch)}; DSP remediation recommended before export."
-    else:
-        summary = f"Quality gate FAILED on channel(s) {', '.join(failed_ch)}; manual review required."
+        failed_ch = [r.channel for r in reports if r.status == "FAIL"]
+        warn_ch = [r.channel for r in reports if r.status == "WARN"]
+        if overall == "PASS":
+            summary = f"All {len(reports)} channels passed EMG signal quality verification."
+        elif overall == "WARN":
+            summary = f"Warnings on channel(s) {', '.join(warn_ch)}; DSP remediation recommended before export."
+        else:
+            summary = (
+                f"Quality gate FAILED on channel(s) {', '.join(failed_ch)}; manual review required."
+            )
 
-    return QualityReport(
-        overall_status=overall,
-        duration_sec=recording.duration_sec,
-        powerline_hz=powerline_hz,
-        channels=reports,
-        summary=summary,
-        recommended_pipeline={
-            "remove_dc": needs_dc,
-            "notch_hz": powerline_hz if needs_notch else None,
-            "bandpass_filter": needs_dc or needs_notch,
-        },
-    )
+        return QualityReport(
+            overall_status=overall,
+            duration_sec=recording.duration_sec,
+            powerline_hz=powerline_hz,
+            channels=reports,
+            summary=summary,
+            recommended_pipeline={
+                "remove_dc": needs_dc,
+                "notch_hz": powerline_hz if needs_notch else None,
+                "bandpass_filter": needs_dc or needs_notch,
+            },
+        )
 
 
 def preprocess_emg(
@@ -268,7 +280,9 @@ def detect_muscle_activations(
 ) -> dict:
     """Segment EMG muscle activation bursts using a sliding RMS envelope."""
     if channel not in recording.signals:
-        raise KeyError(f"Channel '{channel}' not found. Available: {list(recording.signals.keys())}")
+        raise KeyError(
+            f"Channel '{channel}' not found. Available: {list(recording.signals.keys())}"
+        )
 
     info = next(ch for ch in recording.channels if ch.label == channel)
     fs = info.sample_rate_hz

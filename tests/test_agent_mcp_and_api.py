@@ -103,7 +103,10 @@ def test_fastapi_agent_gateway_and_upload_endpoints(tmp_path: Path):
     # Tool-call gateway via HTTP
     gen = client.post(
         "/v1/tools/call",
-        json={"tool": "generate_sample_edf", "arguments": {"output_path": "api.edf", "artifact": "none"}},
+        json={
+            "tool": "generate_sample_edf",
+            "arguments": {"output_path": "api.edf", "artifact": "none"},
+        },
     )
     assert gen.status_code == 200
     assert gen.json()["ok"] is True
@@ -116,7 +119,9 @@ def test_fastapi_agent_gateway_and_upload_endpoints(tmp_path: Path):
     assert wf.json()["workflow_status"] == "VERIFIED_AND_EXPORTED"
 
     # Direct file upload endpoints
-    edf_bytes = generate_synthetic_emg_edf(tmp_path / "up.edf", artifact="powerline_60hz").read_bytes()
+    edf_bytes = generate_synthetic_emg_edf(
+        tmp_path / "up.edf", artifact="powerline_60hz"
+    ).read_bytes()
     ver_up = client.post(
         "/v1/verify",
         files={"file": ("up.edf", edf_bytes, "application/octet-stream")},

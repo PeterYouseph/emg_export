@@ -106,7 +106,9 @@ class MCPServer:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the emg_export MCP stdio server for AI agents.")
+    parser = argparse.ArgumentParser(
+        description="Run the emg_export MCP stdio server for AI agents."
+    )
     parser.add_argument(
         "--workspace",
         type=Path,

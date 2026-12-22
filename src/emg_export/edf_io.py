@@ -128,7 +128,11 @@ def read_edf_bytes(raw: bytes) -> EDFRecording:
 
     channels: list[ChannelInfo] = []
     for i in range(num_signals):
-        sr = samples_per_rec[i] / record_duration if record_duration > 0 else float(samples_per_rec[i])
+        sr = (
+            samples_per_rec[i] / record_duration
+            if record_duration > 0
+            else float(samples_per_rec[i])
+        )
         channels.append(
             ChannelInfo(
                 label=unique_labels[i],
@@ -166,7 +170,9 @@ def read_edf_bytes(raw: bytes) -> EDFRecording:
 
     signals = {
         channels[i].label: (
-            np.concatenate(signals_chunks[i]) if signals_chunks[i] else np.array([], dtype=np.float64)
+            np.concatenate(signals_chunks[i])
+            if signals_chunks[i]
+            else np.array([], dtype=np.float64)
         )
         for i in range(num_signals)
     }

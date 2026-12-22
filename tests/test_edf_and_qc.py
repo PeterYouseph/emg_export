@@ -16,7 +16,9 @@ from emg_export.signal_qc import (
 
 
 def test_edf_roundtrip_and_sample_accurate_timestamps(tmp_path: Path):
-    edf_path = generate_synthetic_emg_edf(tmp_path / "clean.edf", duration_sec=4.0, sample_rate_hz=1000)
+    edf_path = generate_synthetic_emg_edf(
+        tmp_path / "clean.edf", duration_sec=4.0, sample_rate_hz=1000
+    )
     rec = read_edf(edf_path)
     assert rec.duration_sec == 4.0
     assert [c.label for c in rec.channels] == ["EMG_Biceps", "EMG_Triceps"]
@@ -68,7 +70,9 @@ def test_notch_filter_reduces_powerline_interference(tmp_path: Path):
 
 
 def test_muscle_activation_burst_detection(tmp_path: Path):
-    edf_path = generate_synthetic_emg_edf(tmp_path / "bursts.edf", duration_sec=6.0, artifact="none")
+    edf_path = generate_synthetic_emg_edf(
+        tmp_path / "bursts.edf", duration_sec=6.0, artifact="none"
+    )
     rec = read_edf(edf_path)
     result = detect_muscle_activations(rec, channel="EMG_Biceps")
     # Synthetic Biceps has 2 distinct contraction windows: [1.0, 2.2] and [3.5, 4.8]
@@ -79,12 +83,16 @@ def test_muscle_activation_burst_detection(tmp_path: Path):
 
 def test_quality_gated_export_blocks_fail_and_exports_csv_xlsx(tmp_path: Path):
     flat_edf = generate_synthetic_emg_edf(tmp_path / "flat.edf", artifact="flatline")
-    blocked = export_edf_file(flat_edf, tmp_path / "flat.csv", verify_before_export=True, block_on_fail=True)
+    blocked = export_edf_file(
+        flat_edf, tmp_path / "flat.csv", verify_before_export=True, block_on_fail=True
+    )
     assert blocked.exported is False
     assert blocked.qc_status == "FAIL"
     assert not (tmp_path / "flat.csv").exists()
 
-    clean_edf = generate_synthetic_emg_edf(tmp_path / "clean.edf", duration_sec=2.0, artifact="none")
+    clean_edf = generate_synthetic_emg_edf(
+        tmp_path / "clean.edf", duration_sec=2.0, artifact="none"
+    )
     res_csv = export_edf_file(clean_edf, tmp_path / "clean.csv", output_format="csv")
     assert res_csv.exported is True
     assert len(pd.read_csv(tmp_path / "clean.csv")) == 2000

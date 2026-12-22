@@ -12,7 +12,9 @@ An **agent-ready biomedical signal processing toolkit** for inspecting, verifyin
 Built for **AI Agents and Biomedical Research Pipelines** via three native interfaces:
 1. **Model Context Protocol (MCP) Server** (`emg-export-mcp`) — plug directly into Claude Desktop, Cursor, Antigravity, VS Code Copilot, or LangGraph.
 2. **OpenAI / Gemini / Anthropic Function-Calling Toolkit** (`AgentToolkit` + JSON Schema registry) with strict workspace path sandboxing and an autonomous verification/auto-remediation workflow.
-3. **FastAPI REST & Agent Tool Gateway** (`POST /v1/tools/call`, `/v1/tools`, `/v1/verify`, `/v1/activations`, `/v1/workflow/upload`) — plus CLI (`emg-export`) and optional Tkinter desktop GUI (`main.py`).
+3. **FastAPI REST & Agent Tool Gateway** (`POST /v1/tools/call`, `/v1/tools`, `/v1/verify`, `/v1/activations`, `/v1/workflow/upload`, `GET /v1/telemetry/summary`) — plus CLI (`emg-export`) and optional Tkinter desktop GUI (`main.py`).
+
+Design decisions are documented in [ADR-0001](docs/adr/0001-pure-python-edf-and-mcp-architecture.md) and version history in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -126,10 +128,33 @@ Connect **`PeterYouseph/emg_export`** in [Render Blueprints](https://dashboard.r
 python main.py
 ```
 
-### 6. Run Tests & Linter
+### 6. Observability (OpenTelemetry) & Deterministic MCP Evals
+Every `AgentToolkit` tool call, EDF QC verification, and autonomous workflow records OpenTelemetry-compatible spans (`src/emg_export/telemetry.py`). Query live counts, QC verdict distribution, and avg/p95 latency via `GET /v1/telemetry/summary`, or enable OTLP/console export:
 ```bash
-ruff check src tests main.py
-pytest
+pip install -e ".[otel]"
+EMG_OTEL_EXPORTER=console emg-export workflow demo_hum.edf -o demo_clean.csv
+# Or forward traces to Arize Phoenix / Jaeger / Grafana Tempo:
+EMG_OTEL_EXPORTER=otlp OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318/v1/traces uvicorn emg_export.api:app
+```
+
+Run the 8-scenario deterministic MCP & agent-safety evaluation suite (CI gate):
+```bash
+python evals/mcp_eval.py --strict
+```
+
+| Category | Scenarios Verified | CI Gate Result |
+| :--- | :--- | :---: |
+| **Workflow** | Clean EMG export + mixed-directory batch gating | **100% (2/2)** |
+| **Auto-Remediation** | 60 Hz hum (`0.70%` residual) & DC drift (`0.003 µV` post-mean) | **100% (2/2)** |
+| **Safety Gate** | Blocks `FAIL` flatline & ADC clipping from CSV export | **100% (2/2)** |
+| **Security** | Blocks `../../../etc/passwd` traversal & unknown tool calls | **100% (2/2)** |
+
+### 7. Run Tests, Type-Check & Linter
+```bash
+ruff format --check src tests evals main.py
+ruff check src tests evals main.py
+mypy src
+pytest -v
 ```
 
 ---
@@ -142,17 +167,25 @@ emg_export/
 │   ├── edf_io.py            # Pure-Python EDF binary reader, writer & synthetic EMG generator
 │   ├── signal_qc.py         # Signal quality checks, zero-phase DSP & activation segmentation
 │   ├── exporter.py          # Quality-gated EDF -> CSV/XLSX converter (sample-accurate time axis)
+│   ├── telemetry.py         # OpenTelemetry-compatible tracing spans & latency/verdict aggregator
 │   ├── agent_tools.py       # Sandboxed AgentToolkit, MCP/OpenAI schemas & autonomous workflow
 │   ├── mcp_server.py        # Model Context Protocol (JSON-RPC 2.0 stdio) server
-│   ├── api.py               # FastAPI Agent Tool Gateway & direct EDF upload endpoints
+│   ├── api.py               # FastAPI Agent Tool Gateway, upload & /v1/telemetry/summary
 │   └── cli.py               # Command-line interface (`emg-export`)
+├── evals/
+│   └── mcp_eval.py          # 8-scenario deterministic MCP & agent-safety CI evaluation gate
+├── docs/adr/
+│   └── 0001-pure-python-edf-and-mcp-architecture.md
 ├── main.py                  # Optional Tkinter desktop GUI
-├── tests/                   # Unit, DSP, QC, MCP JSON-RPC & FastAPI integration tests
+├── tests/                   # Unit, DSP, QC, telemetry, eval, MCP JSON-RPC & FastAPI tests
 ├── Dockerfile               # Production container image
 ├── docker-compose.yml       # Local containerized runtime
 ├── render.yaml              # Render cloud deployment blueprint
-├── .github/workflows/ci.yml # Automated Ruff lint + Pytest CI
-├── pyproject.toml           # Installable package & entry points
+├── .github/workflows/
+│   ├── ci.yml               # Automated Ruff format/lint + Mypy + Pytest + MCP Eval CI
+│   └── release.yml          # Tag-triggered wheel/sdist build, GitHub Release & PyPI OIDC
+├── CHANGELOG.md             # Semantic Versioning changelog
+├── pyproject.toml           # Installable package, optional [otel] extra & entry points
 └── requirements.txt         # Runtime dependencies
 ```
 
