@@ -8,6 +8,7 @@ from typing import Any
 from emg_export.edf_io import generate_synthetic_emg_edf, read_edf
 from emg_export.exporter import batch_export_directory, export_edf_file
 from emg_export.signal_qc import detect_muscle_activations, verify_recording_quality
+from emg_export.telemetry import telemetry
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -19,7 +20,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "file_path": {"type": "string", "description": "Path to the .edf file inside workspace."},
+                "file_path": {
+                    "type": "string",
+                    "description": "Path to the .edf file inside workspace.",
+                },
             },
             "required": ["file_path"],
         },
@@ -72,15 +76,22 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "export_edf",
         "description": (
-            "Convert an .edf file to CSV or Excel (.xlsx) with optional biomedical DSP preprocessing "
+            "Convert an .edf file to CSV, Excel (.xlsx), or Parquet (.parquet) with optional biomedical DSP preprocessing "
             "(DC offset removal, 20-450 Hz bandpass filter, 50/60 Hz notch filter) and pre-export QC gate."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "file_path": {"type": "string", "description": "Source .edf file path."},
-                "output_path": {"type": "string", "description": "Optional output .csv, .xlsx, or .parquet path."},
-                "output_format": {"type": "string", "enum": ["csv", "xlsx", "parquet"], "default": "csv"},
+                "output_path": {
+                    "type": "string",
+                    "description": "Optional output .csv, .xlsx, or .parquet path.",
+                },
+                "output_format": {
+                    "type": "string",
+                    "enum": ["csv", "xlsx", "parquet"],
+                    "default": "csv",
+                },
                 "channels": {
                     "type": "array",
                     "items": {"type": "string"},
@@ -88,7 +99,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "remove_dc": {"type": "boolean", "default": False},
                 "bandpass": {"type": "boolean", "default": False},
-                "notch_hz": {"type": "number", "description": "Optional notch filter frequency (50 or 60)."},
+                "notch_hz": {
+                    "type": "number",
+                    "description": "Optional notch filter frequency (50 or 60).",
+                },
                 "verify_before_export": {"type": "boolean", "default": True},
                 "block_on_fail": {"type": "boolean", "default": True},
             },
@@ -106,7 +120,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "properties": {
                 "input_dir": {"type": "string", "description": "Directory containing .edf files."},
                 "output_dir": {"type": "string", "description": "Optional destination directory."},
-                "output_format": {"type": "string", "enum": ["csv", "xlsx", "parquet"], "default": "csv"},
+                "output_format": {
+                    "type": "string",
+                    "enum": ["csv", "xlsx", "parquet"],
+                    "default": "csv",
+                },
                 "remove_dc": {"type": "boolean", "default": False},
                 "bandpass": {"type": "boolean", "default": False},
                 "notch_hz": {"type": "number"},
@@ -189,6 +207,16 @@ class AgentToolkit:
         """Dispatch a structured agent tool call by name and return a JSON-serializable dict."""
         args = arguments or {}
 
+        with telemetry.span("emg.agent.tool_call", {"emg.tool": tool_name}) as span_attrs:
+            result = self._execute_tool(tool_name, args)
+            if tool_name == "verify_emg_quality" and "overall_status" in result:
+                span_attrs["emg.qc.status"] = str(result["overall_status"])
+            elif tool_name == "export_edf" and "exported" in result:
+                span_attrs["emg.exported"] = bool(result["exported"])
+                span_attrs["emg.qc.status"] = str(result.get("qc_status", "SKIPPED"))
+            return result
+
+    def _execute_tool(self, tool_name: str, args: dict[str, Any]) -> dict[str, Any]:
         if tool_name == "inspect_edf":
             path = self._resolve_safe_path(args["file_path"])
             return read_edf(path).header_summary()
@@ -210,9 +238,7 @@ class AgentToolkit:
 
         if tool_name == "export_edf":
             src = self._resolve_safe_path(args["file_path"])
-            dest = (
-                self._resolve_safe_path(args["output_path"]) if args.get("output_path") else None
-            )
+            dest = self._resolve_safe_path(args["output_path"]) if args.get("output_path") else None
             res = export_edf_file(
                 src,
                 dest,
@@ -228,7 +254,9 @@ class AgentToolkit:
 
         if tool_name == "batch_verify_and_export":
             in_dir = self._resolve_safe_path(args["input_dir"])
-            out_dir = self._resolve_safe_path(args["output_dir"]) if args.get("output_dir") else None
+            out_dir = (
+                self._resolve_safe_path(args["output_dir"]) if args.get("output_dir") else None
+            )
             return batch_export_directory(
                 in_dir,
                 out_dir,
@@ -250,7 +278,9 @@ class AgentToolkit:
             )
             return {"created_file": str(created), "artifact": args.get("artifact", "none")}
 
-        raise ValueError(f"Unknown tool '{tool_name}'. Available: {[t['name'] for t in TOOL_DEFINITIONS]}")
+        raise ValueError(
+            f"Unknown tool '{tool_name}'. Available: {[t['name'] for t in TOOL_DEFINITIONS]}"
+        )
 
     def run_verification_workflow(
         self,
@@ -266,10 +296,35 @@ class AgentToolkit:
         Steps: inspect_edf -> verify_emg_quality -> (auto-select DSP remediation if WARN, or halt if FAIL)
         -> detect_muscle_activations -> export_edf.
         """
+        with telemetry.span(
+            "emg.agent.verification_workflow",
+            {"emg.file": file_path, "emg.auto_remediate": auto_remediate},
+        ) as wf_attrs:
+            result = self._run_workflow_steps(
+                file_path=file_path,
+                output_path=output_path,
+                output_format=output_format,
+                powerline_hz=powerline_hz,
+                auto_remediate=auto_remediate,
+            )
+            wf_attrs["emg.workflow.status"] = str(result["workflow_status"])
+            return result
+
+    def _run_workflow_steps(
+        self,
+        file_path: str,
+        output_path: str | None = None,
+        *,
+        output_format: str = "csv",
+        powerline_hz: float = 60.0,
+        auto_remediate: bool = True,
+    ) -> dict[str, Any]:
         trace: list[dict[str, Any]] = []
 
         header = self.dispatch("inspect_edf", {"file_path": file_path})
-        trace.append({"step": 1, "tool": "inspect_edf", "status": "ok", "channels": header["num_channels"]})
+        trace.append(
+            {"step": 1, "tool": "inspect_edf", "status": "ok", "channels": header["num_channels"]}
+        )
 
         qc = self.dispatch(
             "verify_emg_quality",

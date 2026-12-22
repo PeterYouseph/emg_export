@@ -13,7 +13,9 @@ from emg_export.exporter import batch_export_directory, export_edf_file
 
 
 def test_parquet_export_roundtrip_and_compression_vs_csv(tmp_path: Path):
-    edf = generate_synthetic_emg_edf(tmp_path / "cohort_01.edf", duration_sec=6.0, sample_rate_hz=1000)
+    edf = generate_synthetic_emg_edf(
+        tmp_path / "cohort_01.edf", duration_sec=6.0, sample_rate_hz=1000
+    )
 
     csv_res = export_edf_file(edf, tmp_path / "cohort_01.csv", output_format="csv", bandpass=True)
     pq_res = export_edf_file(
@@ -27,7 +29,9 @@ def test_parquet_export_roundtrip_and_compression_vs_csv(tmp_path: Path):
     pq_df = pd.read_parquet(tmp_path / "cohort_01.parquet")
     assert list(pq_df.columns)[0] == "Time (s)"
     assert len(pq_df) == 6000
-    assert (tmp_path / "cohort_01.parquet").stat().st_size < (tmp_path / "cohort_01.csv").stat().st_size
+    assert (tmp_path / "cohort_01.parquet").stat().st_size < (
+        tmp_path / "cohort_01.csv"
+    ).stat().st_size
 
 
 def test_parallel_batch_export_matches_serial_order_and_counts(tmp_path: Path):
@@ -35,7 +39,9 @@ def test_parallel_batch_export_matches_serial_order_and_counts(tmp_path: Path):
     in_dir.mkdir()
     for idx in range(4):
         artifact = "flatline" if idx == 3 else "none"
-        generate_synthetic_emg_edf(in_dir / f"rec_{idx:02d}.edf", duration_sec=2.0, artifact=artifact)
+        generate_synthetic_emg_edf(
+            in_dir / f"rec_{idx:02d}.edf", duration_sec=2.0, artifact=artifact
+        )
 
     serial = batch_export_directory(
         in_dir, tmp_path / "out_serial", output_format="parquet", max_workers=1

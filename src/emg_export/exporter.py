@@ -161,7 +161,9 @@ def export_edf_file(
     )
 
 
-def _export_edf_worker(task: tuple[Path, Path, ExportFormat, bool, bool, float | None, bool, bool]) -> dict:
+def _export_edf_worker(
+    task: tuple[Path, Path, ExportFormat, bool, bool, float | None, bool, bool],
+) -> dict:
     """Top-level picklable worker for ProcessPoolExecutor batch exports."""
     (
         edf_file,

@@ -28,7 +28,9 @@ def main() -> None:
     p_act.add_argument("--channel", required=True)
     p_act.add_argument("--threshold-std", type=float, default=2.0)
 
-    p_exp = sub.add_parser("export", help="Convert EDF to CSV, Excel, or Parquet with optional QC & DSP.")
+    p_exp = sub.add_parser(
+        "export", help="Convert EDF to CSV, Excel, or Parquet with optional QC & DSP."
+    )
     p_exp.add_argument("file_path")
     p_exp.add_argument("-o", "--output", default=None)
     p_exp.add_argument("--format", choices=["csv", "xlsx", "parquet"], default="csv")

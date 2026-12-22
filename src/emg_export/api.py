@@ -13,6 +13,7 @@ from emg_export import __version__
 from emg_export.agent_tools import AgentToolkit, get_mcp_tool_schemas, get_openai_tool_schemas
 from emg_export.edf_io import read_edf_bytes
 from emg_export.signal_qc import detect_muscle_activations, verify_recording_quality
+from emg_export.telemetry import telemetry
 
 DEFAULT_MAX_UPLOAD_BYTES = int(os.getenv("EMG_MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
 _UPLOAD_CHUNK_BYTES = 1024 * 1024  # 1 MB streaming read chunks
@@ -81,6 +82,11 @@ def create_app(
             "max_upload_bytes": max_upload_bytes,
         }
 
+    @app.get("/v1/telemetry/summary", tags=["Observability"])
+    def telemetry_summary() -> dict[str, Any]:
+        """Return OpenTelemetry-compatible tool-call counts, QC verdict counts, and latency metrics."""
+        return telemetry.summary()
+
     @app.get("/v1/tools", tags=["Agent Integration"])
     def list_agent_tools() -> dict[str, Any]:
         """Return tool definitions in both MCP and OpenAI/Gemini function-calling formats."""
@@ -142,7 +148,11 @@ def create_app(
             tmp_dir = Path(tmp)
             edf_file = tmp_dir / (Path(filename or "recording.edf").name)
             edf_file.write_bytes(raw)
-            ext = ".xlsx" if output_format == "xlsx" else (".parquet" if output_format == "parquet" else ".csv")
+            ext = (
+                ".xlsx"
+                if output_format == "xlsx"
+                else (".parquet" if output_format == "parquet" else ".csv")
+            )
             local_tk = AgentToolkit(workspace_root=tmp_dir)
             return local_tk.run_verification_workflow(
                 file_path=edf_file.name,
