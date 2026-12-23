@@ -1,6 +1,8 @@
 # ⚡ emg_export — Agent-Ready Biomedical EMG Verification & Export Toolkit
 
 [![CI](https://github.com/PeterYouseph/emg_export/actions/workflows/ci.yml/badge.svg)](https://github.com/PeterYouseph/emg_export/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/emg-export?color=3776AB&logo=pypi&logoColor=white)](https://pypi.org/project/emg-export/)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0ea5e9?logo=materialformkdocs&logoColor=white)](https://peteryouseph.github.io/emg_export/)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-JSON--RPC%202.0-8A2BE2)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Agent%20Gateway-009688?logo=fastapi&logoColor=white)
@@ -107,21 +109,25 @@ emg-export sample demo_hum.edf --artifact powerline_60hz
 emg-export workflow demo_hum.edf -o demo_clean.csv
 ```
 
-### 2. Run the FastAPI Agent Gateway
+### 2. Run the Interactive Web Playground & FastAPI Agent Gateway
 ```bash
+pip install emg-export
 uvicorn emg_export.api:app --reload
-# Open Swagger UI at http://localhost:8000/docs
-# Discover agent schemas at http://localhost:8000/v1/tools
+# Interactive Playground UI (waveform + FFT charts): http://localhost:8000/
+# Swagger OpenAPI UI:                                http://localhost:8000/docs
+# Discover agent schemas:                            http://localhost:8000/v1/tools
 ```
 
-### 3. Run with Docker
+### 3. Run with Docker (Public Demo Hardened)
 ```bash
 docker compose up --build
-# Open http://localhost:8000/docs
+# Playground UI at http://localhost:8000/ · Swagger UI at http://localhost:8000/docs
 ```
 
-### 4. One-Click Cloud Deploy (Render)
-Connect **`PeterYouseph/emg_export`** in [Render Blueprints](https://dashboard.render.com/blueprints) — `render.yaml` builds the `Dockerfile` and exposes `/docs`, `/v1/tools`, `/v1/verify`, `/v1/activations`, and `/v1/workflow/upload`.
+### 4. `$0/month` Cloud Deploy (Hugging Face Spaces / Render) & Docs
+- **Hugging Face Spaces (Docker SDK Free — Recommended):** Uses the non-root `Dockerfile` directly (`PORT=7860`, `EMG_PUBLIC_DEMO_MODE=true`, per-IP rate limiting, strict CSP headers, and stateless in-memory uploads).
+- **Render Blueprints:** Connect **`PeterYouseph/emg_export`** using `render.yaml` (`EMG_PUBLIC_DEMO_MODE=true`).
+- **GitHub Pages Documentation:** Auto-built via MkDocs Material in `.github/workflows/docs.yml` → [peteryouseph.github.io/emg_export](https://peteryouseph.github.io/emg_export/).
 
 ### 5. Optional Desktop GUI
 ```bash
@@ -176,14 +182,17 @@ emg_export/
 │   ├── signal_qc.py         # Signal quality checks, zero-phase DSP & activation segmentation
 │   ├── exporter.py          # Quality-gated EDF -> CSV/XLSX/Parquet converter & parallel batcher
 │   ├── telemetry.py         # OpenTelemetry-compatible tracing spans & latency/verdict aggregator
+│   ├── security.py          # Public-demo security middleware (CSP, rate limiter, PHI redaction)
+│   ├── demo_service.py      # Stateless preset & upload waveform/FFT preview + in-memory export
+│   ├── ui/                  # Zero-dependency Web Playground UI (HTML/CSS/Canvas JS)
 │   ├── agent_tools.py       # Sandboxed AgentToolkit, MCP/OpenAI schemas & autonomous workflow
 │   ├── mcp_server.py        # Model Context Protocol (JSON-RPC 2.0 stdio) server
-│   ├── api.py               # FastAPI Agent Tool Gateway, upload & /v1/telemetry/summary
+│   ├── api.py               # FastAPI Playground, Agent Gateway & /v1/telemetry/summary
 │   └── cli.py               # Command-line interface (`emg-export`)
 ├── evals/
 │   └── mcp_eval.py          # 8-scenario deterministic MCP & agent-safety CI evaluation gate
-├── docs/adr/
-│   └── 0001-pure-python-edf-and-mcp-architecture.md
+├── docs/                    # MkDocs Material documentation & ADR-0001
+├── mkdocs.yml               # GitHub Pages documentation site config
 ├── main.py                  # Optional Tkinter desktop GUI
 ├── tests/                   # Unit, DSP, QC, telemetry, eval, MCP JSON-RPC & FastAPI tests
 ├── Dockerfile               # Production container image

@@ -7,3 +7,11 @@ services:
     envVars:
       - key: EMG_WORKSPACE_ROOT
         value: /app/workspace
+      - key: EMG_PUBLIC_DEMO_MODE
+        value: "true"
+      - key: EMG_MAX_UPLOAD_BYTES
+        value: "5242880"
+      - key: EMG_RATE_LIMIT_PER_MIN
+        value: "30"
+      - key: EMG_ALLOW_IFRAME_EMBED
+        value: "false"

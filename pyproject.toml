@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "emg-export"
-version = "2.1.1"
+version = "2.2.0"
 description = "Agent-ready biomedical EMG (.edf) signal quality verification, DSP preprocessing, and CSV/Excel/Parquet export toolkit with MCP server and FastAPI gateway."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -34,6 +34,9 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
 ]
+docs = [
+    "mkdocs-material>=9.5",
+]
 
 [project.scripts]
 emg-export = "emg_export.cli:main"
@@ -41,6 +44,9 @@ emg-export-mcp = "emg_export.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+emg_export = ["ui/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

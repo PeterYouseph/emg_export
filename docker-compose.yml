@@ -3,6 +3,10 @@ services:
     build: .
     ports:
       - "8000:8000"
+    environment:
+      - PORT=8000
+      - EMG_PUBLIC_DEMO_MODE=false
+      - EMG_WORKSPACE_ROOT=/app/workspace
     volumes:
       - ./workspace:/app/workspace
     restart: unless-stopped

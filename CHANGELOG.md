@@ -3,6 +3,13 @@
 All notable changes to `emg_export` are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [2.2.0] - 2026-12-22
+
+### Added
+- **Built-In Interactive Web Playground UI (`src/emg_export/ui/`):** Served directly by FastAPI at `GET /` (zero external CDN dependencies, packaged in the PyPI wheel) with 5 one-click synthetic presets, drag-and-drop `.edf` upload, HTML5 `<canvas>` time-domain EMG oscilloscope + burst overlay, frequency-domain FFT power spectrum (`0–250 Hz`, before vs. after DSP), in-memory CSV/Zstd Parquet downloads, and live OpenTelemetry latency/verdict panel.
+- **Public-Demo Security Hardening (`src/emg_export/security.py`, `src/emg_export/demo_service.py`):** Added `EMG_PUBLIC_DEMO_MODE` toggle enforcing stateless processing, PHI `patient_id` redaction on uploads, per-IP token-bucket rate limiting (`429`), strict CSP & HTTP security headers, upload/duration/sample resource bounds, and non-root Docker execution (`USER appuser`).
+- **GitHub Pages Documentation Site (`mkdocs.yml`, `docs/`, `.github/workflows/docs.yml`):** Auto-deployed MkDocs Material documentation covering architecture, DSP/QC math, MCP/API usage, and public-demo security.
+
 ## [2.1.1] - 2026-12-22
 
 ### Fixed
