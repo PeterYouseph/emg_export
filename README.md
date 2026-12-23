@@ -1,6 +1,7 @@
 # ⚡ emg_export — Agent-Ready Biomedical EMG Verification & Export Toolkit
 
 [![CI](https://github.com/PeterYouseph/emg_export/actions/workflows/ci.yml/badge.svg)](https://github.com/PeterYouseph/emg_export/actions/workflows/ci.yml)
+[![Live Playground](https://img.shields.io/badge/Live%20Playground-Render%20Free-22c55e?logo=render&logoColor=white)](https://emg-export-agent-api.onrender.com/)
 [![PyPI](https://img.shields.io/pypi/v/emg-export?color=3776AB&logo=pypi&logoColor=white)](https://pypi.org/project/emg-export/)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0ea5e9?logo=materialformkdocs&logoColor=white)](https://peteryouseph.github.io/emg_export/)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
@@ -124,10 +125,9 @@ docker compose up --build
 # Playground UI at http://localhost:8000/ · Swagger UI at http://localhost:8000/docs
 ```
 
-### 4. `$0/month` Cloud Deploy (Hugging Face Spaces / Render) & Docs
-- **Hugging Face Spaces (Docker SDK Free — Recommended):** Uses the non-root `Dockerfile` directly (`PORT=7860`, `EMG_PUBLIC_DEMO_MODE=true`, per-IP rate limiting, strict CSP headers, and stateless in-memory uploads).
-- **Render Blueprints:** Connect **`PeterYouseph/emg_export`** using `render.yaml` (`EMG_PUBLIC_DEMO_MODE=true`).
-- **GitHub Pages Documentation:** Auto-built via MkDocs Material in `.github/workflows/docs.yml` → [peteryouseph.github.io/emg_export](https://peteryouseph.github.io/emg_export/).
+### 4. Live Public Demo (`$0/month` Render Free) & GitHub Pages Docs
+- **Live Interactive Playground (Render Free):** [emg-export-agent-api.onrender.com](https://emg-export-agent-api.onrender.com/) *(Swagger UI at `/docs`; `$0` Hobby instance spins down after 15 min idle — first visit may take ~30–60s to wake)*. Configured via `render.yaml` + non-root `Dockerfile` with `EMG_PUBLIC_DEMO_MODE=true`, per-IP rate limiting, strict CSP headers, and stateless in-memory uploads.
+- **GitHub Pages Documentation (`0 ms` cold start):** Auto-built via MkDocs Material in `.github/workflows/docs.yml` → [peteryouseph.github.io/emg_export](https://peteryouseph.github.io/emg_export/).
 
 ### 5. Optional Desktop GUI
 ```bash

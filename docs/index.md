@@ -2,9 +2,9 @@
 
 **Agent-ready biomedical surface EMG (`.edf`) verification, zero-phase DSP preprocessing, burst segmentation, and verified CSV / Excel / Parquet export toolkit.**
 
+- **Live Interactive Playground (`$0` Render Free):** [emg-export-agent-api.onrender.com](https://emg-export-agent-api.onrender.com/) · [Swagger UI](https://emg-export-agent-api.onrender.com/docs) *(first visit after 15 min idle may take ~30–60s to wake)*
 - **PyPI Package:** [`pip install emg-export`](https://pypi.org/project/emg-export/)
 - **Source Code:** [github.com/PeterYouseph/emg_export](https://github.com/PeterYouseph/emg_export)
-- **Interactive Playground UI:** Served directly at `GET /` when running `uvicorn emg_export.api:app` (or via Docker / Hugging Face Spaces / Render Free)
 
 ---
 

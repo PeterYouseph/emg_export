@@ -17,15 +17,13 @@ When hosting the Playground publicly on Hugging Face Spaces or Render, set `EMG_
 
 ## Free Deployment Options (`$0/month`)
 
-### 1. Hugging Face Spaces — Docker SDK Free *(Recommended)*
-- **Resources:** 2 vCPU · 16 GB RAM · 48-hour inactivity sleep · `$0` (no credit card).
-- **Steps:**
-  1. Create a new **Docker** Space at `huggingface.co/new-space` (blank template).
-  2. Push or sync `Dockerfile`, `pyproject.toml`, `README.md`, `requirements.txt`, and `src/` — the container already defaults to `PORT=7860`, `EMG_PUBLIC_DEMO_MODE=true`, and `EMG_ALLOW_IFRAME_EMBED=true`.
+### 1. Render — Free Web Service (Docker) *(Active Live Demo)*
+- **Live URL:** [emg-export-agent-api.onrender.com](https://emg-export-agent-api.onrender.com/)
+- **Resources:** 512 MB RAM · 750 free instance hours/month · `$0` (no credit card; spins down after 15 min idle with ~30–60s cold start).
+- **Deploy:** Connect `PeterYouseph/emg_export` in Render Blueprints using the included `render.yaml` (`EMG_PUBLIC_DEMO_MODE=true`, `EMG_MAX_UPLOAD_BYTES=5242880`, non-root `appuser`).
 
-### 2. Render — Free Web Service
-- Connect `PeterYouseph/emg_export` in Render Blueprints using the included `render.yaml` (`EMG_PUBLIC_DEMO_MODE=true`, `EMG_MAX_UPLOAD_BYTES=5242880`).
+### 2. GitHub Pages — Documentation Site (`0 ms` Cold Start)
+- Included `.github/workflows/docs.yml` builds this MkDocs Material site (`mkdocs build --strict`) and deploys automatically to [peteryouseph.github.io/emg_export](https://peteryouseph.github.io/emg_export/) on every push to `main`.
 
-### 3. GitHub Pages — Documentation Site
-- Included `.github/workflows/docs.yml` builds this MkDocs Material site (`mkdocs build --strict`) and deploys automatically to `https://peteryouseph.github.io/emg_export/` on every push to `main`.
-- Enable once under **Repository Settings → Pages → Source: GitHub Actions**.
+### 3. Self-Hosted / Local Docker
+- Run `docker compose up --build` for full local agent workspace mode (`PORT=8000`, `EMG_PUBLIC_DEMO_MODE=false`). *(Note: Hugging Face Docker SDK Spaces require HF PRO, so Render Free + GitHub Pages is used to keep total cost strictly `$0/month`.)*
